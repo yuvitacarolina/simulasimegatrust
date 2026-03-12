@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Megathrust & Tsunami — Indonesia</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Lato:wght@300;400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#b8d4e8;overflow:hidden;width:100vw;height:100vh;font-family:'Lato',sans-serif}
+canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+#header{position:absolute;top:0;left:0;right:285px;display:flex;align-items:center;justify-content:space-between;padding:9px 18px;background:rgba(255,255,255,0.78);backdrop-filter:blur(10px);border-bottom:1px solid rgba(160,110,40,0.25);z-index:20;}
+#header h1{font-family:'Orbitron',sans-serif;font-size:0.68rem;color:#7a4400;letter-spacing:2px;text-transform:uppercase}
+.hb{font-family:'Orbitron',sans-serif;font-size:0.52rem;padding:3px 9px;border-radius:3px;border:1px solid rgba(120,68,0,0.3);background:rgba(120,68,0,0.07);color:#7a4400;letter-spacing:1px}
+.hbr{border-color:rgba(200,20,30,0.45)!important;background:rgba(200,20,30,0.09)!important;color:#cc1122!important;animation:blink .6s ease infinite alternate}
+@keyframes blink{from{box-shadow:0 0 4px rgba(200,20,30,0.2)}to{box-shadow:0 0 16px rgba(200,20,30,0.8)}}
+#alert{position:absolute;top:44px;left:50%;transform:translateX(-50%);background:rgba(185,12,22,0.94);border:1px solid #dd1020;border-radius:4px;padding:6px 24px;font-family:'Orbitron',sans-serif;font-size:0.62rem;letter-spacing:2px;color:#fff;display:none;z-index:30;box-shadow:0 4px 22px rgba(185,12,22,0.45);animation:blink .5s ease infinite alternate;}
+#alert.on{display:block}
+#panel{position:absolute;top:0;right:0;width:285px;height:100%;background:rgba(255,252,246,0.94);backdrop-filter:blur(16px);border-left:2px solid rgba(160,110,40,0.18);display:flex;flex-direction:column;overflow-y:auto;z-index:20;box-shadow:-3px 0 20px rgba(0,0,0,0.07);}
+.sec{padding:11px 13px;border-bottom:1px solid rgba(0,0,0,0.06)}
+.sec h3{font-family:'Orbitron',sans-serif;font-size:0.52rem;color:#7a4400;letter-spacing:2px;text-transform:uppercase;margin-bottom:9px}
+.phase-box{background:rgba(120,68,0,0.06);border:1px solid rgba(120,68,0,0.2);border-radius:4px;padding:6px;text-align:center;margin-bottom:8px}
+.pname{font-family:'Orbitron',sans-serif;font-size:0.58rem;color:#7a4400;letter-spacing:1px}
+.sr{display:flex;justify-content:space-between;font-size:0.65rem;color:#556;margin-bottom:3px}
+.st{height:6px;background:rgba(0,0,0,0.07);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.sf{height:100%;border-radius:3px;transition:width .3s,background .3s}
+.btn{width:100%;padding:7px;font-family:'Orbitron',sans-serif;font-size:0.54rem;letter-spacing:1px;text-transform:uppercase;border-radius:3px;cursor:pointer;margin-bottom:5px;transition:all .2s;border:none;outline:none}
+.bn{border:1px solid rgba(120,68,0,.3)!important;background:rgba(120,68,0,.07);color:#7a4400}.bn:hover,.bn.on{background:rgba(120,68,0,.17);border-color:#7a4400!important}
+.bw{border:1px solid rgba(170,110,0,.35)!important;background:rgba(170,110,0,.07);color:#996600}.bw:hover{background:rgba(170,110,0,.18)}
+.br{border:1px solid rgba(180,18,28,.3)!important;background:rgba(180,18,28,.07);color:#bb1122}.br:hover{background:rgba(180,18,28,.18)}
+.cg{margin-bottom:10px}
+.cg label{display:flex;justify-content:space-between;font-size:0.65rem;color:#556;margin-bottom:3px}
+.cg label span{font-family:'Orbitron',sans-serif;color:#7a4400;font-size:0.58rem}
+input[type=range]{width:100%;-webkit-appearance:none;height:3px;background:rgba(120,68,0,.15);border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:#7a4400;border-radius:50%;cursor:pointer;box-shadow:0 0 5px rgba(120,68,0,.4)}
+.ib{background:rgba(120,68,0,.04);border:1px solid rgba(120,68,0,.12);border-radius:3px;padding:8px;margin-bottom:5px}
+.ib .it{font-family:'Orbitron',sans-serif;font-size:0.51rem;color:#7a4400;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+.ib p{font-size:0.67rem;color:#445;line-height:1.5;font-weight:300}
+.fc{background:rgba(170,55,0,.05);border:1px solid rgba(170,55,0,.15);border-radius:3px;padding:8px;margin-bottom:5px}
+.fc .ft{font-family:'Orbitron',sans-serif;font-size:0.5rem;color:#993300;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+.fc p{font-size:0.66rem;color:#445;line-height:1.48;font-weight:300}
+.leg{display:flex;flex-direction:column;gap:4px}
+.li{display:flex;align-items:center;gap:6px;font-size:0.66rem;color:#445}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+#tip{position:absolute;background:rgba(255,251,244,.97);border:1px solid rgba(120,68,0,.22);border-radius:4px;padding:7px 10px;font-size:0.68rem;color:#334;pointer-events:none;display:none;max-width:175px;z-index:30;line-height:1.48;box-shadow:0 4px 14px rgba(0,0,0,.09)}
+#tip.on{display:block}
+#tip strong{color:#7a4400;display:block;margin-bottom:2px;font-family:'Orbitron',sans-serif;font-size:0.53rem;letter-spacing:1px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="header">
+  <h1>🌏 Simulasi Megathrust &amp; Tsunami — Zona Subduksi Indonesia</h1>
+  <div style="display:flex;gap:7px">
+    <div class="hb">GEO-EDU v6.1</div>
+    <div class="hb hbr" id="abadge" style="display:none">💥 MEGATHRUST</div>
+  </div>
+</div>
+<div id="alert">⚠ MEGATHRUST — TSUNAMI MENUJU DARATAN</div>
+<div id="panel">
+  <div class="sec"><h3>Status Tektonik</h3><div class="phase-box"><div class="pname" id="pname">FASE INTERSEISMIK</div></div><div class="sr"><span>Tegangan Lempeng</span><span id="sv">0%</span></div><div class="st"><div class="sf" id="sf" style="width:0%;background:#cc6600"></div></div></div>
+  <div class="sec"><h3>Kontrol</h3>
+    <button class="btn bn on" id="btnPlay" onclick="togglePlay()">⏸ JEDA</button>
+    <button class="btn bn" onclick="resetSim()">↺ RESET</button>
+    <button class="btn bw" onclick="accel()">⚡ PERCEPAT TEGANGAN</button>
+    <button class="btn br" onclick="triggerMega()">💥 TRIGGER MEGATHRUST</button>
+  </div>
+  <div class="sec"><h3>Parameter</h3>
+    <div class="cg"><label>Kecepatan Lempeng<span id="spV">1.0x</span></label><input type=range id=spd min=0.2 max=3 step=0.1 value=1 oninput=upP()></div>
+    <div class="cg"><label>Kekuatan Penguncian<span id="lkV">70%</span></label><input type=range id=lk min=10 max=100 step=5 value=70 oninput=upP()></div>
+    <div class="cg"><label>Magnitudo<span id="mgV">M 9.0</span></label><input type=range id=mg min=70 max=95 step=5 value=90 oninput=upP()></div>
+  </div>
+  <div class="sec"><h3>Info Real-time</h3><div class="ib"><div class="it" id="iT">Fase Interseismik</div><p id="iP">Tegangan terakumulasi di zona penguncian. Lempeng Indo-Australia bergerak ~7 cm/tahun ke utara.</p></div></div>
+  <div class="sec"><h3>Legenda</h3><div class="leg">
+    <div class="li"><div class="ld" style="background:#3a8ecc"></div><span>Samudra Hindia</span></div>
+    <div class="li"><div class="ld" style="background:#d4b882"></div><span>Wilayah Pesisir / Pantai</span></div>
+    <div class="li"><div class="ld" style="background:#4a9030"></div><span>Daratan / Vegetasi</span></div>
+    <div class="li"><div class="ld" style="background:#c8905a"></div><span>Lempeng Benua (Eurasia)</span></div>
+    <div class="li"><div class="ld" style="background:#5a5040"></div><span>Lempeng Samudra (Indo-Aus.)</span></div>
+    <div class="li"><div class="ld" style="background:#882800"></div><span>Mantel Atas</span></div>
+    <div class="li"><div class="ld" style="background:#dd5500"></div><span>Astenosfer</span></div>
+    <div class="li"><div class="ld" style="background:#ffcc22"></div><span>Zona Panas Dalam</span></div>
+    <div class="li"><div class="ld" style="background:#ff3300"></div><span>Zona Megathrust</span></div>
+    <div class="li"><div class="ld" style="background:#22aaee"></div><span>Gelombang Tsunami</span></div>
+  </div></div>
+  <div class="sec"><h3>Fakta Ilmiah</h3>
+    <div class="fc"><div class="ft">🌊 Megathrust Sunda</div><p>~5.500 km dari Myanmar–Australia. Segmen Mentawai: potensi M 8.9+. Selat Sunda: M 8.7.</p></div>
+    <div class="fc"><div class="ft">🏖️ Pesisir & Tsunami</div><p>Dataran pesisir datar jadi jalur inundasi. Tsunami bisa masuk 3–5 km ke daratan di dataran rendah.</p></div>
+    <div class="fc"><div class="ft">📍 Aceh 2004 (M 9.1)</div><p>Tsunami 30m menewaskan 230.000 jiwa. Gelombang pertama 15–30 menit setelah gempa.</p></div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+const CV=document.getElementById('c'),cx=CV.getContext('2d');
+const tipEl=document.getElementById('tip'),alertEl=document.getElementById('alert'),abadge=document.getElementById('abadge');
+let W,H,t=0,playing=true,stress=0,stressRate=0.00016;
+let megaOn=false,megaT=0,shakeX=0,shakeY=0,uplift=0;
+let tsunamiWaves=[],particles=[],magmaPts=[],seismicRings=[];
+let P={spd:1,lk:70,mg:90};
+const PW=285;
+function resize(){W=CV.width=window.innerWidth;H=CV.height=window.innerHeight;}
+window.addEventListener('resize',resize);resize();
+
+function upP(){
+  P.spd=parseFloat(document.getElementById('spd').value);P.lk=parseInt(document.getElementById('lk').value);P.mg=parseInt(document.getElementById('mg').value);
+  document.getElementById('spV').textContent=P.spd.toFixed(1)+'x';document.getElementById('lkV').textContent=P.lk+'%';document.getElementById('mgV').textContent='M '+(P.mg/10).toFixed(1);
+  stressRate=0.00014*P.spd*(P.lk/70);
+}
+function togglePlay(){playing=!playing;document.getElementById('btnPlay').textContent=playing?'⏸ JEDA':'▶ MAIN';document.getElementById('btnPlay').classList.toggle('on',playing);if(playing)loop();}
+function resetSim(){t=0;stress=0;megaOn=false;megaT=0;shakeX=0;shakeY=0;uplift=0;tsunamiWaves=[];particles=[];magmaPts=[];seismicRings=[];alertEl.classList.remove('on');abadge.style.display='none';updateUI();}
+function accel(){stress=Math.min(1,stress+0.22);updateUI();}
+function triggerMega(){stress=1;doMega();}
+
+function doMega(){
+  if(megaOn)return;megaOn=true;megaT=0;shakeX=20;shakeY=8;uplift=28;
+  alertEl.classList.add('on');abadge.style.display='block';
+  for(let i=0;i<7;i++)seismicRings.push({delay:i*15});
+  const hp=getHypoPos();
+  for(let i=0;i<55;i++){const a=Math.random()*Math.PI*2,sp=2+Math.random()*5;particles.push({x:hp.x,y:hp.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:.007+Math.random()*.01,size:2.5+Math.random()*6,hue:20+Math.random()*30});}
+  const mf=P.mg/90;
+  for(let i=0;i<7;i++){tsunamiWaves.push({x:getTX(),spd:(2.8+i*.35)*P.spd*mf,ampBase:(34-i*2.5)*mf,wid:65+i*10,life:1,decay:.0018,ph:i*.3,dir:1});tsunamiWaves.push({x:getTX(),spd:(1.8+i*.28)*P.spd*mf,ampBase:(20-i*2)*mf,wid:55+i*8,life:1,decay:.0022,ph:i*.25,dir:-1});}
+}
+
+// ── GEOMETRY ────────────────────────────────────────────────────
+const CW=()=>W-PW;
+const getTX=()=>CW()*0.40;       // palung/trench
+const getCoastX=()=>CW()*0.54;   // garis pantai
+const getBeachEndX=()=>CW()*0.65;// akhir pantai berpasir
+const getSkyY=()=>H*0.28;
+const getPY=()=>H*0.42;
+const getMantleY=()=>H*0.65;
+const getAstenoY=()=>H*0.78;
+function getHypoPos(){return{x:getTX()+62,y:H*0.535};}
+
+// ── BACKGROUND ──────────────────────────────────────────────────
+function drawBackground(){
+  const cw=CW();
+  const sg=cx.createLinearGradient(0,0,0,getSkyY()+50);
+  sg.addColorStop(0,'#a8cce4');sg.addColorStop(0.5,'#c8e0f0');sg.addColorStop(1,'#deeef8');
+  cx.fillStyle=sg;cx.fillRect(0,0,cw,H);
+  const hg=cx.createLinearGradient(0,getSkyY()-20,0,getSkyY()+60);
+  hg.addColorStop(0,'rgba(200,225,242,0)');hg.addColorStop(0.4,'rgba(215,232,246,0.38)');hg.addColorStop(1,'rgba(220,236,248,0)');
+  cx.fillStyle=hg;cx.fillRect(0,getSkyY()-20,cw,80);
+}
+
+// ── GEO CROSS SECTION ───────────────────────────────────────────
+function drawGeoCrossSection(){
+  const cw=CW();
+  // Core
+  const cg=cx.createLinearGradient(0,getAstenoY(),0,H);
+  cg.addColorStop(0,'#ff9900');cg.addColorStop(0.5,'#ffbb22');cg.addColorStop(1,'#ffee44');
+  cx.fillStyle=cg;cx.fillRect(0,getAstenoY(),cw,H-getAstenoY());
+  // Asteno
+  const ag=cx.createLinearGradient(0,getMantleY(),0,getAstenoY());
+  ag.addColorStop(0,'#aa3200');ag.addColorStop(0.5,'#cc4800');ag.addColorStop(1,'#ee6600');
+  cx.fillStyle=ag;cx.fillRect(0,getMantleY(),cw,getAstenoY()-getMantleY());
+  // Mantle upper
+  const mg=cx.createLinearGradient(0,getPY(),0,getMantleY());
+  mg.addColorStop(0,'#6a2208');mg.addColorStop(0.4,'#882a10');mg.addColorStop(1,'#aa3200');
+  cx.fillStyle=mg;cx.fillRect(0,getPY(),cw,getMantleY()-getPY());
+
+  // ── Isi area lempeng benua (antara langit dan plate top, sisi kanan/daratan) ──
+  // Warna coklat pasir sama dengan wilayah pesisir
+  const tx=getTX();
+  const contG=cx.createLinearGradient(0,getSkyY(),0,getPY());
+  contG.addColorStop(0,'#dcc080');
+  contG.addColorStop(0.5,'#cbb068');
+  contG.addColorStop(1,'#b8a055');
+  cx.fillStyle=contG;
+  cx.fillRect(tx, getSkyY(), cw-tx, getPY()-getSkyY());
+
+  // Flow lines
+  cx.save();
+  for(let y=getPY()+6;y<H;y+=18){
+    cx.beginPath();
+    for(let x=0;x<cw;x+=5){
+      const ny=y+Math.sin(x*0.011+t*0.003*P.spd)*5+Math.sin(x*0.028-t*0.002)*2.5;
+      x===0?cx.moveTo(x,ny):cx.lineTo(x,ny);
+    }
+    const a=y<getMantleY()?0.055:y<getAstenoY()?0.075:0.09;
+    cx.strokeStyle=`rgba(255,185,50,${a})`;cx.lineWidth=1;cx.stroke();
+  }
+  cx.restore();
+}
+
+// ── OCEANIC PLATE — smooth curved subduction like reference image ──
+function drawOceanicPlate(){
+  const cw=CW(), tx=getTX(), py=getPY();
+  const def=megaOn&&megaT<100?stress*9*(1-megaT/100)*Math.cos(megaT*.25):stress*9;
+  const th=28; // plate thickness
+
+  // Kurva subduksi: dari flat di kiri → melengkung mulus ke bawah di kanan
+  // Menggunakan bezier cubic untuk lengkungan alami seperti referensi
+  // Titik kontrol:
+  //   P0: kiri bawah (x=0, y=py) — lantai laut flat
+  //   P1: tepat sebelum palung (x=tx-40, y=py)
+  //   C1: kontrol lengkungan awal (x=tx+60, y=py+20) — mulai melengkung
+  //   C2: kontrol lengkungan dalam  (x=tx+160, y=py+120) — semakin curam
+  //   P2: ujung visible (x=tx+320, y=H*0.82) — menghilang jauh ke dalam mantel
+
+  const p0x=0,      p0y=py;
+  const p1x=tx-30,  p1y=py;
+  const c1x=tx+80,  c1y=py+30;
+  const c2x=tx+220, c2y=py+200;
+  const p2x=tx+310, p2y=H+50;    // menembus batas bawah canvas
+
+  // Fungsi mendapatkan titik di sepanjang kurva bezier cubic (t=0..1)
+  function bezierPt(t2){
+    // Segment 1: flat (p0→p1) lalu bezier (p1→p2 via c1,c2)
+    if(t2<=0.38){
+      // Bagian flat: interpolasi linear p0→p1
+      const tt=t2/0.38;
+      return {x:p0x+(p1x-p0x)*tt, y:p0y+(p1y-p0y)*tt - def*(1-tt)*0.14};
+    }
+    // Bagian melengkung: bezier cubic p1→c1→c2→p2
+    const tt=(t2-0.38)/0.62;
+    const mt=1-tt;
+    return {
+      x: mt*mt*mt*p1x + 3*mt*mt*tt*c1x + 3*mt*tt*tt*c2x + tt*tt*tt*p2x,
+      y: mt*mt*mt*p1y + 3*mt*mt*tt*c1y + 3*mt*tt*tt*c2y + tt*tt*tt*p2y
+    };
+  }
+
+  // Bangun titik-titik permukaan atas plate
+  const topPts=[];
+  const N=60;
+  for(let i=0;i<=N;i++) topPts.push(bezierPt(i/N));
+
+  // Hitung normal (tegak lurus) di setiap titik untuk offset ketebalan
+  function getNormal(i){
+    const a=i>0?topPts[i-1]:topPts[0];
+    const b=i<topPts.length-1?topPts[i+1]:topPts[topPts.length-1];
+    const dx=b.x-a.x, dy=b.y-a.y;
+    const len=Math.sqrt(dx*dx+dy*dy)||1;
+    return {nx:-dy/len, ny:dx/len}; // normal tegak lurus ke "bawah" plate
+  }
+
+  const plateMat=cx.createLinearGradient(0,py,tx+200,H*0.75);
+  plateMat.addColorStop(0,'#7a7060');
+  plateMat.addColorStop(0.35,'#5a5040');
+  plateMat.addColorStop(0.7,'#484035');
+  plateMat.addColorStop(1,'#3a3028');
+
+  cx.save();
+
+  // Gambar badan plate (top surface + bottom surface mengikuti normal)
+  cx.beginPath();
+  cx.moveTo(topPts[0].x, topPts[0].y);
+  topPts.forEach(p=>cx.lineTo(p.x, p.y));
+  // Bottom edge: ikuti kurva yang sama tapi offset ke arah normal × th
+  for(let i=topPts.length-1;i>=0;i--){
+    const n=getNormal(i);
+    cx.lineTo(topPts[i].x + n.nx*th, topPts[i].y + n.ny*th);
+  }
+  cx.closePath();
+  cx.fillStyle=plateMat; cx.fill();
+
+  // Highlight tepi atas (garis tipis terang)
+  cx.beginPath();
+  cx.moveTo(topPts[0].x, topPts[0].y);
+  topPts.forEach(p=>cx.lineTo(p.x,p.y));
+  cx.strokeStyle='rgba(200,185,150,0.22)'; cx.lineWidth=2; cx.stroke();
+
+  // Strata lines (garis lapisan batuan)
+  for(let d=7;d<th;d+=8){
+    cx.beginPath();
+    const half=Math.floor(topPts.length*0.55);
+    for(let i=0;i<=half;i++){
+      const n=getNormal(i);
+      const px2=topPts[i].x+n.nx*d, py2=topPts[i].y+n.ny*d;
+      i===0?cx.moveTo(px2,py2):cx.lineTo(px2,py2);
+    }
+    cx.strokeStyle='rgba(255,255,255,0.06)'; cx.lineWidth=1; cx.stroke();
+  }
+
+  cx.restore();
+
+  // Panah pergerakan lempeng Indo-Australia (di atas plate, bagian flat kiri)
+  const ay=py+th/2;
+  drawArrow(42, ay, tx-28, ay, 'rgba(255,215,40,1.0)', 3.8);
+}
+
+// ── CONTINENTAL PLATE ───────────────────────────────────────────
+function drawContinentalPlate(){
+  const cw=CW(),tx=getTX(),py=getPY();
+  const def=megaOn&&megaT<90?stress*12*(1-megaT/90)*Math.cos(megaT*.27):stress*12;
+  const layers=[{dz:0,h:13,col:'#dcc080'},{dz:13,h:12,col:'#cbb068'},{dz:25,h:14,col:'#b8a055'}];
+  for(const lay of layers){
+    const y0=py+lay.dz+def*(1-lay.dz/40);
+    const y1=y0+lay.h;
+    cx.save();cx.beginPath();cx.moveTo(tx,y0);cx.lineTo(cw,y0);cx.lineTo(cw,y1);cx.lineTo(tx,y1+def*.3);
+    cx.closePath();cx.fillStyle=lay.col;cx.fill();cx.strokeStyle='rgba(0,0,0,0.05)';cx.lineWidth=0.7;cx.stroke();cx.restore();
+  }
+  // ── FIX 3: Arrow placed far RIGHT (cw*0.88→cw*0.70), label above arrow ──
+  const ay=py+17;
+  drawArrow(CW()*0.90,ay,CW()*0.70,ay,'rgba(255,255,255,0.88)',3.2);
+  lbl(CW()*0.80,ay-14,'Kerak Benua (Eurasia)','#ffffff','700 11px Lato','rgba(90,45,0,0.85)');
+}
+
+// ── MEGATHRUST ZONE ─────────────────────────────────────────────
+function drawMegathrustZone(){
+  const tx=getTX(),py=getPY(),sc=stress;
+  const lockPts=[];
+  for(let i=0;i<=12;i++){const p=i/12;lockPts.push({x:tx+p*135,y:py+p*py*0.24});}
+
+  cx.save();
+  if(sc>0.25){
+    const pls=Math.sin(t*.10)*.5+.5;cx.beginPath();cx.moveTo(lockPts[0].x,lockPts[0].y);
+    lockPts.forEach(p=>cx.lineTo(p.x,p.y));cx.strokeStyle=`rgba(255,70,0,${pls*sc*0.55})`;cx.lineWidth=26+pls*14;cx.lineCap='round';cx.stroke();
+  }
+  const col=sc<0.5?`rgba(255,${Math.floor(170-sc*260)},0,${0.45+sc*0.45})`:`rgba(255,20,0,${0.72+sc*0.28})`;
+  cx.beginPath();cx.moveTo(lockPts[0].x,lockPts[0].y);lockPts.forEach(p=>cx.lineTo(p.x,p.y));
+  cx.strokeStyle=col;cx.lineWidth=11;cx.lineCap='round';cx.stroke();
+  for(let i=2;i<10;i++){
+    const pp=lockPts[i];const pls2=Math.sin(t*.08+i)*.5+.5;
+    cx.beginPath();cx.arc(pp.x,pp.y,Math.max(0.3,3.5+pls2*2.5),0,Math.PI*2);
+    cx.fillStyle=`rgba(255,210,0,${0.35+sc*0.55})`;cx.fill();
+  }
+  cx.restore();
+
+  // ── "Zona Megathrust" label: LEFT of midpoint, with leader line UP to zone ──
+  // This keeps it far from the hiposenter label which is to the RIGHT
+  const midPt=lockPts[3]; // use left portion of zone
+  const lx=midPt.x-18, ly=midPt.y+52;
+  const fs=Math.round(15+sc*4);
+  cx.save();
+  cx.font=`700 ${fs}px Lato`;
+  const tw=cx.measureText('Zona Megathrust').width;
+  const pad=9;
+  // Leader line from label up to the zone
+  cx.beginPath();cx.moveTo(lx,ly-fs-2);cx.lineTo(midPt.x,midPt.y+8);
+  cx.strokeStyle=`rgba(255,${sc>0.5?120:180},0,0.5)`;cx.lineWidth=1.5;cx.setLineDash([4,3]);cx.stroke();cx.setLineDash([]);
+  // Background pill
+  cx.beginPath();roundRect(cx,lx-tw/2-pad,ly-fs+1,tw+pad*2,fs+10,5);
+  cx.fillStyle=`rgba(70,0,0,${0.78+sc*0.18})`;cx.fill();
+  cx.strokeStyle=`rgba(255,${sc>0.5?80:140},0,0.45)`;cx.lineWidth=1.5;cx.stroke();
+  cx.fillStyle=sc>0.5?'#ffdd22':'#ffaa44';cx.textAlign='center';
+  cx.fillText('Zona Megathrust',lx,ly);
+  cx.restore();
+
+  // Hypocenter dot — use lockPts[8] (deeper/right)
+  const hi=lockPts[8];const hp=Math.sin(t*.08)*.5+.5;
+  cx.beginPath();cx.arc(hi.x,hi.y,Math.max(.5,5.5+hp*3.5),0,Math.PI*2);cx.fillStyle=`rgba(255,228,0,${0.5+sc*0.5})`;cx.fill();
+  cx.beginPath();cx.arc(hi.x,hi.y,Math.max(.3,2+hp),0,Math.PI*2);cx.fillStyle='rgba(255,255,255,0.9)';cx.fill();
+
+  // ── Hiposenter label: RIGHT side, with leader line ──
+  // Placed far RIGHT of the zone label so they never overlap
+  if(sc>0.08){
+    const lhx=hi.x+70, lhy=hi.y-18;
+    cx.save();
+    // Leader line from dot to label
+    cx.beginPath();cx.moveTo(hi.x+7,hi.y-5);cx.lineTo(lhx-42,lhy+8);
+    cx.strokeStyle='rgba(255,220,0,0.6)';cx.lineWidth=1.2;cx.stroke();
+    // Small pill background
+    cx.font='700 10px Lato';
+    const hw=cx.measureText('HIPOSENTER').width+14;
+    cx.beginPath();roundRect(cx,lhx-hw/2,lhy-12,hw,18,3);
+    cx.fillStyle='rgba(60,20,0,0.82)';cx.fill();
+    cx.fillStyle='#ffee44';cx.textAlign='center';cx.fillText('HIPOSENTER',lhx,lhy);
+    cx.restore();
+  }
+}
+
+// ── OCEAN — wedge shape like reference: flat top, flat floor, diagonal shoreline ─
+// ── OCEAN — wedge menipis ke kanan (dalam di kiri, dangkal di kanan) ─
+function drawOcean(){
+  const cw=CW(), tx=getTX(), sl=getSkyY(), py=getPY();
+
+  // Geometri persis seperti gambar referensi:
+  // Laut = baji/wedge: kiri tebal (dalam), kanan menipis ke nol
+  // Tepi pantai = garis MIRING: atas-kanan (shoreTopX,sl) → bawah-kiri (shoreBotX,py)
+  // shoreBotX < shoreTopX  →  lereng condong ke kanan-atas = benar
+  const shoreTopX = CW()*0.52;  // titik permukaan air paling kanan (garis pantai atas)
+  const shoreBotX = CW()*0.42;  // titik lantai laut paling kanan (kaki lereng, lebih ke kiri)
+
+  cx.save();
+  cx.beginPath();
+  cx.moveTo(0, sl);
+  // Permukaan laut datar + gelombang animasi kecil
+  for(let x=0; x<=shoreTopX; x+=4){
+    const fade = Math.max(0,(x-tx*0.5)/(shoreTopX-tx*0.5));
+    const wave = (Math.sin(x*0.02+t*0.04)*2.2 + Math.sin(x*0.047-t*0.026)*1.0)*(1-fade*0.85);
+    cx.lineTo(x, sl+wave);
+  }
+  // Lereng pantai: dari (shoreTopX,sl) turun ke kiri ke (shoreBotX,py)
+  cx.lineTo(shoreBotX, py);
+  // Lantai laut datar kembali ke kiri
+  cx.lineTo(0, py);
+  cx.closePath();
+
+  const og=cx.createLinearGradient(0,sl,0,py);
+  og.addColorStop(0,'#5aaee8'); og.addColorStop(0.18,'#3a8ecc');
+  og.addColorStop(0.55,'#1e6aaa'); og.addColorStop(0.88,'#124080'); og.addColorStop(1,'#0c2e60');
+  cx.fillStyle=og; cx.fill();
+
+  // Efek dangkal sisi kanan (air lebih terang mendekati pantai)
+  const shallowG=cx.createLinearGradient(tx,0,shoreTopX,0);
+  shallowG.addColorStop(0,'rgba(100,180,240,0)'); shallowG.addColorStop(1,'rgba(150,220,255,0.20)');
+  cx.fillStyle=shallowG;
+  cx.beginPath();
+  cx.moveTo(tx,sl); cx.lineTo(shoreTopX,sl); cx.lineTo(shoreBotX,py); cx.lineTo(tx,py);
+  cx.closePath(); cx.fill();
+
+  // Gelap kiri (laut dalam)
+  const dg=cx.createLinearGradient(0,sl,tx*0.7,sl);
+  dg.addColorStop(0,'rgba(0,12,45,0.22)'); dg.addColorStop(1,'rgba(0,40,100,0)');
+  cx.fillStyle=dg; cx.fillRect(0,sl,tx*0.7,py-sl);
+
+  // Shimmer permukaan laut
+  for(let i=0;i<10;i++){
+    const wy=sl+5+i*11;
+    const maxX=Math.min(shoreTopX-i*10,tx*0.88);
+    if(maxX<20)continue;
+    const off=(t*0.26*P.spd+i*80)%maxX;
+    cx.beginPath(); cx.moveTo(off,wy);
+    cx.bezierCurveTo(off+22,wy-2.5,off+46,wy+2,off+72,wy-1.5);
+    cx.strokeStyle=`rgba(200,238,255,${0.15+i*0.012})`; cx.lineWidth=1.2; cx.stroke();
+  }
+
+  // Buih di sepanjang lereng pantai
+  for(let i=0;i<5;i++){
+    const p=i/4;
+    const wx=shoreBotX+p*(shoreTopX-shoreBotX)*0.85+Math.sin(t*0.06+i)*3;
+    const wy=py-p*(py-sl)*0.82;
+    const r=Math.max(0.3,5-p*3.5);
+    cx.beginPath(); cx.arc(wx,wy,r,0,Math.PI*2);
+    cx.fillStyle=`rgba(255,255,255,${0.20-p*0.06})`; cx.fill();
+  }
+
+  cx.restore();
+
+  drawOcean._shoreTopX=shoreTopX;
+  drawOcean._shoreBotX=shoreBotX;
+
+  lbl(tx*0.28,sl+44,'Samudra Hindia','#ffffff','700 17px Lato','rgba(0,28,85,0.78)');
+}
+
+// ── LAND SURFACE — pesisir coklat pasir, sambung mulus dari lereng pantai ──
+function drawLandSurface(){
+  const cw=CW(), py=getPY(), sl=getSkyY();
+  const shoreTopX = drawOcean._shoreTopX || CW()*0.52;
+  const shoreBotX = drawOcean._shoreBotX || CW()*0.42;
+  const coastEndX = shoreTopX + CW()*0.13; // akhir dataran pesisir
+
+  function landY(x){
+    if(x<=coastEndX) return sl+2;
+    const dx=x-coastEndX;
+    const bump=Math.sin(dx*0.018)*18+Math.sin(dx*0.04+0.9)*12+Math.sin(dx*0.009+2)*24;
+    return sl+Math.max(0,-bump*0.48);
+  }
+
+  // ── 1. Lereng pantai (shore face) — segitiga coklat pasir ──
+  // (shoreBotX,py) → (shoreTopX,sl) → (shoreTopX,py)  ← segitiga terisi penuh
+  cx.save();
+  const slopeG=cx.createLinearGradient(shoreBotX,py,shoreTopX,sl);
+  slopeG.addColorStop(0,'#a88045'); slopeG.addColorStop(0.5,'#c09a58'); slopeG.addColorStop(1,'#d4b470');
+  cx.fillStyle=slopeG;
+  cx.beginPath();
+  cx.moveTo(shoreBotX,py);
+  cx.lineTo(shoreTopX,sl);
+  cx.lineTo(shoreTopX,py);
+  cx.closePath(); cx.fill();
+  // Garis tekstur lereng pantai
+  for(let i=0;i<6;i++){
+    const p=i/5;
+    const x1=shoreBotX+p*(shoreTopX-shoreBotX)*0.15, y1=py-p*(py-sl)*0.08;
+    const x2=shoreBotX+p*(shoreTopX-shoreBotX)*0.98, y2=py-p*(py-sl)*0.96;
+    cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x2,y2);
+    cx.strokeStyle=`rgba(130,90,30,${0.09+i*0.022})`; cx.lineWidth=0.8; cx.stroke();
+  }
+  cx.restore();
+
+  // ── 2. Dataran pesisir (coastal plain) — coklat pasir datar ──
+  cx.save();
+  const coastG=cx.createLinearGradient(shoreTopX,0,coastEndX+20,0);
+  coastG.addColorStop(0,'#d4b470'); coastG.addColorStop(0.4,'#dcc080');
+  coastG.addColorStop(0.8,'#cbb068'); coastG.addColorStop(1,'#b8a055');
+  cx.fillStyle=coastG;
+  cx.beginPath();
+  cx.moveTo(shoreTopX,sl);
+  cx.lineTo(coastEndX,sl+2);
+  cx.lineTo(coastEndX,py);
+  cx.lineTo(shoreTopX,py);
+  cx.closePath(); cx.fill();
+  // Ripple pasir
+  for(let i=0;i<6;i++){
+    const ry=sl+12+i*9;
+    cx.beginPath(); cx.moveTo(shoreTopX+2,ry);
+    for(let x=shoreTopX+2;x<coastEndX;x+=4) cx.lineTo(x,ry+Math.sin(x*0.1+t*0.02)*0.9);
+    cx.strokeStyle=`rgba(145,108,42,${0.08+i*0.02})`; cx.lineWidth=0.7; cx.stroke();
+  }
+  // Semak rendah di batas pesisir-daratan
+  for(let i=0;i<10;i++){
+    const bx=coastEndX-10+i*7+Math.sin(i*2.1)*3;
+    const bh=6+Math.sin(i*1.9)*3.5;
+    cx.fillStyle=`rgba(80,118,38,${0.4+Math.sin(i)*.15})`;
+    cx.beginPath(); cx.ellipse(bx,sl-bh*0.28,4,bh*0.6,0,0,Math.PI*2); cx.fill();
+  }
+  cx.restore();
+
+  // ── 3. Daratan hijau berbukit ──
+  cx.save();
+  const landG=cx.createLinearGradient(coastEndX,sl,coastEndX,py);
+  landG.addColorStop(0,'#58ae3e'); landG.addColorStop(0.35,'#489030');
+  landG.addColorStop(0.8,'#687828'); landG.addColorStop(1,'#786020');
+  cx.fillStyle=landG;
+  cx.beginPath(); cx.moveTo(coastEndX,sl+2);
+  for(let x=coastEndX;x<=cw;x+=3){const y=landY(x);x===coastEndX?cx.moveTo(x,y):cx.lineTo(x,y);}
+  cx.lineTo(cw,sl); cx.closePath(); cx.fill();
+  const vegG=cx.createLinearGradient(coastEndX,sl-38,coastEndX,sl+14);
+  vegG.addColorStop(0,'rgba(32,98,20,0)'); vegG.addColorStop(0.5,'rgba(44,115,27,0.4)'); vegG.addColorStop(1,'rgba(52,125,30,0.65)');
+  cx.fillStyle=vegG;
+  cx.beginPath();
+  for(let x=coastEndX;x<=cw;x+=3){const y=landY(x)-2;x===coastEndX?cx.moveTo(x,y):cx.lineTo(x,y);}
+  cx.lineTo(cw,sl); cx.lineTo(coastEndX,sl); cx.closePath(); cx.fill();
+  cx.restore();
+
+  // Pohon
+  cx.save();
+  for(let i=0;i<15;i++){
+    const tx2=coastEndX+50+i*33;
+    if(tx2>=cw-10)continue;
+    const tny=landY(tx2), th=20+Math.sin(i*1.7)*9;
+    cx.fillStyle='rgba(70,38,8,0.44)'; cx.fillRect(tx2-1.5,tny,3,9);
+    const tcg=cx.createRadialGradient(tx2,tny-th*.27,2,tx2,tny-th*.27,th*.53);
+    tcg.addColorStop(0,'rgba(24,98,15,0.92)'); tcg.addColorStop(0.6,'rgba(38,115,24,0.72)'); tcg.addColorStop(1,'rgba(46,125,28,0)');
+    cx.beginPath(); cx.arc(tx2,tny-th*.23,th*.5,0,Math.PI*2); cx.fillStyle=tcg; cx.fill();
+  }
+  cx.restore();
+
+  drawVolcano();
+
+  lbl(CW()*.77,sl+26,'Lempeng Eurasia','#ffffff','700 17px Lato','rgba(0,55,8,0.88)');
+  lbl(CW()*.77,sl+46,'Pulau Jawa (Yogyakarta)','#e8ffd8','400 11px Lato','rgba(0,45,5,0.82)');
+  lbl((shoreTopX+coastEndX)/2,sl+28,'Wilayah Pesisir','#fff5cc','700 10px Lato','rgba(80,50,0,0.88)');
+  lbl(getTX()+52,py-8,'Permukaan Bumi','#ffffff','700 10px Lato','rgba(55,28,0,0.82)');
+}
+
+function drawVolcano(){
+  const cw=CW(),vx=cw*0.80,vbase=getSkyY()+2,vw=66,vh=112;
+  cx.save();
+  const vG=cx.createLinearGradient(vx-vw,vbase,vx+vw,vbase);
+  vG.addColorStop(0,'#486035');vG.addColorStop(0.3,'#587840');vG.addColorStop(0.65,'#786040');vG.addColorStop(1,'#886840');
+  cx.fillStyle=vG;cx.beginPath();cx.moveTo(vx-vw,vbase);
+  cx.bezierCurveTo(vx-vw*.58,vbase-vh*.38,vx-14,vbase-vh*.84,vx-7,vbase-vh);
+  cx.lineTo(vx+7,vbase-vh);cx.bezierCurveTo(vx+14,vbase-vh*.84,vx+vw*.58,vbase-vh*.38,vx+vw,vbase);cx.closePath();cx.fill();
+  cx.fillStyle='rgba(238,238,238,0.84)';cx.beginPath();cx.moveTo(vx-7,vbase-vh);
+  cx.bezierCurveTo(vx-17,vbase-vh+21,vx-11,vbase-vh+32,vx,vbase-vh+27);
+  cx.bezierCurveTo(vx+11,vbase-vh+32,vx+17,vbase-vh+21,vx+7,vbase-vh);cx.closePath();cx.fill();
+  const cb=getPY()+4;
+  const condG=cx.createLinearGradient(vx,cb,vx,vbase-vh+12);
+  condG.addColorStop(0,'rgba(255,115,0,0.62)');condG.addColorStop(1,'rgba(255,55,0,0.18)');
+  cx.strokeStyle=condG;cx.lineWidth=8+Math.sin(t*.05)*2;cx.beginPath();cx.moveTo(vx,cb);
+  cx.bezierCurveTo(vx-5,cb-(cb-(vbase-vh))*.4,vx+4,cb-(cb-(vbase-vh))*.72,vx,vbase-vh+13);cx.stroke();
+  for(let i=0;i<5;i++){
+    const age=(t*P.spd*.8+i*40)%200;const al=Math.max(0,.68*(1-age/200));const sc=0.3+age/200*1.4;
+    const px=vx+Math.sin(age*.04+i)*11*sc;const py=vbase-vh-age*.55;const r=13*sc;if(al<=0)continue;
+    const smg=cx.createRadialGradient(px,py,1,px,py,r);
+    smg.addColorStop(0,`rgba(175,165,162,${al})`);smg.addColorStop(0.6,`rgba(155,148,145,${al*.5})`);smg.addColorStop(1,'rgba(148,140,138,0)');
+    cx.beginPath();cx.arc(px,py,r,0,Math.PI*2);cx.fillStyle=smg;cx.fill();
+  }
+  if(Math.random()<(megaOn&&megaT<300?.22:.07)*P.spd)magmaPts.push({x:vx+(Math.random()-.5)*13,y:vbase-vh-9,vx:(Math.random()-.5)*1.6,vy:-(1.2+Math.random()*3.4)*P.spd,life:1,decay:.007+Math.random()*.009,size:2+Math.random()*4.5});
+  magmaPts=magmaPts.filter(p=>p.life>0.01);
+  for(const p of magmaPts){p.x+=p.vx;p.y+=p.vy;p.vy*=.972;p.vx+=(Math.random()-.5)*.2;p.life-=p.decay;const r=Math.max(.1,p.size*p.life);cx.beginPath();cx.arc(p.x,p.y,r,0,Math.PI*2);cx.fillStyle=`hsla(${22+p.life*18},100%,${35+p.life*28}%,${p.life*.87})`;cx.fill();}
+  cx.restore();
+}
+
+// ── SEISMIC ──────────────────────────────────────────────────────
+function drawSeismicWaves(){
+  if(!megaOn)return;
+  const hp=getHypoPos();
+  for(const r of seismicRings){const age=megaT-r.delay;if(age<0)continue;const radius=age*2.1;const alpha=Math.max(0,(1-age/210)*.48);if(alpha<=0)continue;cx.beginPath();cx.arc(hp.x,hp.y,radius,0,Math.PI*2);cx.strokeStyle=`rgba(215,148,0,${alpha})`;cx.lineWidth=1.8;cx.stroke();}
+  if(megaT<320){const ep=Math.sin(megaT*.14)*.5+.5;const ec={x:getTX()+16,y:getPY()};cx.beginPath();cx.arc(ec.x,ec.y,Math.max(.5,5+ep*5),0,Math.PI*2);cx.strokeStyle=`rgba(255,215,0,${.62+ep*.35})`;cx.lineWidth=2;cx.stroke();lbl(ec.x,ec.y-20,'EPISENTER','#ffee44','700 10px Lato','rgba(55,10,0,0.9)');}
+}
+
+// ── TSUNAMI ──────────────────────────────────────────────────────
+function drawTsunami(){
+  if(!tsunamiWaves.length)return;
+  const tx=getTX(),coastX=getCoastX(),cw=CW(),sl=getSkyY(),py=getPY();
+  if(uplift>0.5){cx.save();cx.beginPath();for(let x=tx-75;x<=tx+75;x++){const rel=(x-(tx-75))/150;const bump=uplift*Math.sin(rel*Math.PI)*Math.max(0,Math.sin(megaT*.16));x===tx-75?cx.moveTo(x,sl-bump):cx.lineTo(x,sl-bump);}cx.strokeStyle='rgba(0,210,255,0.5)';cx.lineWidth=2.5;cx.stroke();cx.restore();}
+  for(const w of tsunamiWaves){
+    const isShore=w.dir===1;w.x+=w.dir*w.spd*.7;w.life-=w.decay;if(w.life<=0)continue;
+    let amp=w.ampBase;if(isShore){const prog=Math.max(0,(w.x-tx)/(coastX-tx));amp=w.ampBase*(1+prog*4.0);if(w.x>coastX){const runup=(w.x-coastX)/(cw-coastX);amp=w.ampBase*5.2*Math.max(.05,1-runup*.87);w.spd*=.966;}}
+    cx.save();cx.beginPath();
+    for(let x=0;x<cw;x+=3){const d=Math.abs(x-w.x);const env=Math.exp(-d*d/(w.wid*w.wid*1.85));let baseY=sl;if(isShore&&x>coastX)baseY=sl-4;const wy=baseY-amp*env*Math.sin((x-w.x)*.062+w.ph+t*.044)*w.life;x===0?cx.moveTo(x,wy):cx.lineTo(x,wy);}
+    cx.lineTo(cw,sl+50);cx.lineTo(0,sl+50);cx.closePath();
+    const wg=cx.createLinearGradient(0,sl-amp*2,0,sl+50);const ba=isShore&&w.x>coastX?w.life*.88:w.life*.72;
+    wg.addColorStop(0,`rgba(18,148,248,${ba})`);wg.addColorStop(0.4,`rgba(10,105,205,${ba*.55})`);wg.addColorStop(0.8,`rgba(5,68,165,${ba*.28})`);wg.addColorStop(1,'rgba(0,38,120,0)');
+    cx.fillStyle=wg;cx.fill();
+    cx.beginPath();for(let x=0;x<cw;x+=3){const d=Math.abs(x-w.x);const env=Math.exp(-d*d/(w.wid*w.wid*1.85));let baseY=sl;if(isShore&&x>coastX)baseY=sl-4;const wy=baseY-amp*env*Math.sin((x-w.x)*.062+w.ph+t*.044)*w.life;x===0?cx.moveTo(x,wy):cx.lineTo(x,wy);}
+    cx.strokeStyle=`rgba(160,230,255,${w.life*.62})`;cx.lineWidth=isShore&&w.x>coastX?3.2:1.8;cx.stroke();
+    if(amp>12&&w.life>0.28){const fy=sl-amp*.88*w.life;if(fy<sl){cx.beginPath();cx.arc(w.x,fy,Math.max(.5,2.5+amp*.06),0,Math.PI*2);cx.fillStyle=`rgba(215,245,255,${w.life*.72})`;cx.fill();}}
+    cx.restore();
+    if(isShore&&w.life>.18){const ly=sl-amp*.9*w.life-22;if(w.x>coastX+20)lbl(Math.min(w.x,cw-65),Math.min(ly,sl-22),'🌊 TSUNAMI → DARAT','rgba(0,55,185,0.95)','700 11px Lato','rgba(200,235,255,0.7)');else if(w.x>tx+20)lbl(w.x,Math.min(ly,sl-15),'🌊 TSUNAMI','rgba(0,72,200,0.92)','700 10px Lato','rgba(200,235,255,0.7)');}
+  }
+  const sw=tsunamiWaves.find(w=>w.dir===1&&w.life>0.1&&w.x>coastX);
+  if(sw){const pct=Math.min(100,Math.round((sw.x-coastX)/(CW()-coastX)*100));cx.save();cx.fillStyle='rgba(175,15,22,0.88)';cx.beginPath();roundRect(cx,coastX+10,getSkyY()+38,136,24,4);cx.fill();cx.fillStyle='#fff';cx.font='700 10px Orbitron';cx.textAlign='left';cx.fillText(`⚠ INUNDASI: ${pct}%`,coastX+18,getSkyY()+54);cx.restore();}
+  tsunamiWaves=tsunamiWaves.filter(w=>w.life>0&&w.x>-300&&w.x<CW()+100);
+  if(!tsunamiWaves.length){alertEl.classList.remove('on');abadge.style.display='none';}
+}
+
+function drawParticles(){
+  particles=particles.filter(p=>p.life>0.01);
+  for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vx*=.978;p.vy*=.978;p.life-=p.decay;const r=Math.max(.1,p.size*p.life);cx.beginPath();cx.arc(p.x,p.y,r,0,Math.PI*2);cx.fillStyle=`hsla(${p.hue},100%,${52+p.life*22}%,${p.life*.9})`;cx.fill();}
+}
+
+// ── GEO LABELS ────────────────────────────────────────────────────
+function drawGeoLabels(){
+  const cw=CW();
+  lbl(cw*.18,getAstenoY()+36,'Zona Panas / Astenosfer Dalam','#fff5bb','700 11px Lato','rgba(95,42,0,0.9)');
+  lbl(cw*.18,getMantleY()+30,'Astenosfer','#ffccaa','700 13px Lato','rgba(75,18,0,0.9)');
+  lbl(cw*.18,(getPY()+getMantleY())/2+5,'Mantle','#ffffff','700 15px Lato','rgba(55,8,0,0.92)');
+  lbl(getTX()*.38,getPY()+16,'Lempeng Indo-Australia','#ffee55','700 13px Lato','rgba(0,15,75,0.88)');
+  lbl(getTX()*.38,getPY()+31,'Bergerak ke Utara  ➜','#ffffff','400 11px Lato','rgba(0,15,75,0.82)');
+}
+
+// ── HELPERS ──────────────────────────────────────────────────────
+function lbl(x,y,txt,col,font,strokeCol){
+  cx.save();cx.font=font||'700 11px Lato';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=4;
+  cx.strokeStyle=strokeCol||'rgba(255,255,255,0.88)';cx.strokeText(txt,x,y);
+  cx.fillStyle=col||'rgba(50,32,10,0.92)';cx.fillText(txt,x,y);cx.restore();
+}
+function drawArrow(x1,y1,x2,y2,color,w){
+  const dx=x2-x1,dy=y2-y1,angle=Math.atan2(dy,dx),hs=12;
+  cx.save();cx.strokeStyle='rgba(0,0,0,0.22)';cx.lineWidth=w+2;cx.lineCap='round';cx.beginPath();cx.moveTo(x1+1,y1+1);cx.lineTo(x2+1,y2+1);cx.stroke();
+  cx.strokeStyle=color;cx.lineWidth=w;cx.lineCap='round';cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();
+  cx.fillStyle=color;cx.beginPath();cx.moveTo(x2,y2);cx.lineTo(x2-hs*Math.cos(angle-.42),y2-hs*Math.sin(angle-.42));cx.lineTo(x2-hs*Math.cos(angle+.42),y2-hs*Math.sin(angle+.42));cx.closePath();cx.fill();cx.restore();
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();
+}
+
+// ── UI ────────────────────────────────────────────────────────────
+function updateUI(){
+  const pct=Math.round(stress*100);document.getElementById('sv').textContent=pct+'%';
+  const fill=document.getElementById('sf');fill.style.width=pct+'%';
+  let col,pn,it,ip;
+  if(megaOn){col='#bb1122';pn='💥 MEGATHRUST AKTIF';it='Pelepasan Energi & Tsunami';ip=`Rupture! Lempeng meloncat ~${Math.round(6+stress*18)}m. Tsunami menuju pantai.`;}
+  else if(stress<0.3){col='#cc6000';pn='FASE INTERSEISMIK';it='Akumulasi Tegangan';ip=`Zona penguncian menahan lempeng. Kekuatan ${P.lk}%. Tegangan naik perlahan.`;}
+  else if(stress<0.6){col='#aa8200';pn='TEGANGAN MENINGKAT';it='Deformasi Elastis';ip='Lempeng membengkok. Daratan pesisir turun beberapa cm/tahun akibat tekanan.';}
+  else if(stress<0.85){col='#cc3a00';pn='⚠ KRITIS — SIAGA';it='Zona Kritis';ip='Tegangan mendekati batas. Aktivitas seismik kecil mulai terdeteksi.';}
+  else{col='#bb1122';pn='🔴 AMBANG RUPTURE';it='Imminent Megathrust';ip=`Tegangan melebihi kekuatan material. M${(P.mg/10).toFixed(1)} bisa terjadi kapan saja!`;}
+  fill.style.background=col;const pnEl=document.getElementById('pname');pnEl.textContent=pn;pnEl.style.color=col;
+  document.getElementById('iT').textContent=it;document.getElementById('iP').textContent=ip;
+}
+
+// ── DRAW ─────────────────────────────────────────────────────────
+function draw(){
+  cx.clearRect(0,0,W,H);
+  let sx=0,sy=0;
+  if(megaOn&&megaT<90){const d=1-megaT/90;sx=(Math.random()-.5)*shakeX*d;sy=(Math.random()-.5)*shakeY*d;}
+  cx.save();cx.translate(sx,sy);
+  drawBackground();
+  drawGeoCrossSection();
+  drawContinentalPlate();  // digambar dulu, di bawah
+  drawOceanicPlate();      // lempeng menunjam di atas, menutupi tepi continental
+  drawMegathrustZone();
+  drawLandSurface();  // land first so ocean overlaps shore naturally
+  drawOcean();        // ocean on top, wedge shape ends at shore slope
+  drawTsunami();
+  drawSeismicWaves();
+  drawParticles();
+  drawGeoLabels();
+  cx.restore();
+}
+
+// ── LOOP ─────────────────────────────────────────────────────────
+function loop(){
+  if(!playing)return;t+=P.spd;
+  if(!megaOn){stress=Math.min(1,stress+stressRate*P.spd);if(stress>=1)doMega();}
+  else{megaT++;shakeX=Math.max(0,shakeX-.25);shakeY=Math.max(0,shakeY-.1);uplift=Math.max(0,uplift-.08);if(megaT>820){megaOn=false;stress=0;tsunamiWaves=[];seismicRings=[];alertEl.classList.remove('on');abadge.style.display='none';}}
+  updateUI();draw();requestAnimationFrame(loop);
+}
+
+// ── TOOLTIP ──────────────────────────────────────────────────────
+CV.addEventListener('mousemove',e=>{
+  const r=CV.getBoundingClientRect();const mx=(e.clientX-r.left)*(W/r.width);const my=(e.clientY-r.top)*(H/r.height);
+  const tx=getTX(),coastX=getCoastX(),beachEndX=getBeachEndX(),py=getPY(),sl=getSkyY();let tip=null;
+  if(my<sl&&mx<coastX-18)tip={t:'SAMUDRA HINDIA',p:'Kolom air laut dalam. Saat megathrust, lantai samudera terangkat dan memicu tsunami.'};
+  else if(my<sl&&mx>=coastX-18&&mx<beachEndX+22)tip={t:'WILAYAH PESISIR',p:'Zona transisi laut–daratan. Sangat rentan tsunami — gelombang bisa masuk beberapa km ke darat.'};
+  else if(my<sl&&mx>=beachEndX+22)tip={t:'DARATAN / PULAU JAWA',p:`Lempeng Eurasia. Tegangan kini: ${Math.round(stress*100)}%. Saat megathrust, tsunami akan menginundasi pesisir.`};
+  else if(mx<tx&&my>py&&my<py+32)tip={t:'LEMPENG SAMUDRA (Indo-Australia)',p:'Bergerak ~7 cm/tahun ke utara. Lebih padat → menunjam di bawah lempeng benua Eurasia.'};
+  else if(mx>tx&&my>py&&my<py+52)tip={t:'LEMPENG BENUA (Eurasia)',p:'Lebih ringan (2.7 g/cm³). Saat megathrust, ujung lempeng meloncat ke atas → tsunami.'};
+  else if(Math.abs(mx-tx)<48&&my>py&&my<py+58)tip={t:'ZONA SUBDUKSI / PALUNG',p:`Lempeng menunjam di sini. Tegangan: ${Math.round(stress*100)}%.`};
+  else if(my>getMantleY())tip={t:'MANTEL & ASTENOSFER',p:'Material semipadat 1.200–1.400°C mengalir konveksi. Menggerakkan lempeng tektonik.'};
+  else if(my>py)tip={t:'MANTEL ATAS',p:'Lapisan paling atas mantel. Bersama kerak bumi membentuk litosfer.'};
+  if(tip){tipEl.innerHTML=`<strong>${tip.t}</strong>${tip.p}`;tipEl.style.left=Math.min(e.clientX-r.left+14,r.width-PW-195)+'px';tipEl.style.top=Math.max(e.clientY-r.top-60,46)+'px';tipEl.classList.add('on');}else tipEl.classList.remove('on');
+});
+CV.addEventListener('mouseleave',()=>tipEl.classList.remove('on'));
+loop();
+</script>
+</body>
+</html>
